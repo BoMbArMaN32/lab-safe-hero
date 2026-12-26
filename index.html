@@ -570,7 +570,16 @@ const FRONT=0.30, VIEWS={all:{dist:11,yaw:0.78,pitch:0.9}, near:{dist:4.9,yaw:FR
   bench:{dist:7.2,yaw:0.42,pitch:0.72,focus:[0.7,0.95,0.25]}, back:{dist:9.4,yaw:0.10,pitch:0.52,focus:[0.9,1.25,-4.2]}, left:{dist:9.4,yaw:1.46,pitch:0.52,focus:[-5.8,1.2,0.6]}};
 let tab='', peekT=0;
 function showTab(k){ if(tab===k) return; tab=k; document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v===k)); }
-function lookAt(k){ const v=VIEWS[k]; peekT=0; view.distT=v.dist; if(v.yaw!=null) view.yawT=v.yaw; if(v.pitch) view.pitchT=v.pitch; if(v.dip) view.dip=v.dip; view.focus=v.focus?new THREE.Vector3(...v.focus):null; showTab(k); }
+function lookAt(k){ const v=VIEWS[k]; peekT=0; view.distT=v.dist; if(v.yaw!=null) view.yawT=v.yaw; if(v.pitch) view.pitchT=v.pitch; if(v.dip) view.dip=v.dip; view.focus=v.focus?new THREE.Vector3(...v.focus):null; showTab(k); clearCard(k); }
+/** a wall view stands beside the mission card, not behind it: step back a little (11.5 m at most) and slide along the wall until its left end clears the card; the next thing to do always stays in sight */
+const ENDS={left:['z',-6.75,4.45,-6.3,-4.85],back:['x',-3.65,-4.95,5.9,-4.6]};
+function clearCard(k){ const e=ENDS[k]; if(!e) return; const v=VIEWS[k], F=view.focus, W=innerWidth, H=innerHeight, m=$('#mission').getBoundingClientRect(), px=H/2/Math.tan(stage.camera.fov*Math.PI/360), sy=Math.sin(v.yaw), cy=Math.cos(v.yaw), cp=Math.cos(v.pitch); let D=v.dist;
+  const lat=(x,z)=>(x-F.x)*cy-(z-F.z)*sy, dep=(x,z)=>D-((x-F.x)*sy+(z-F.z)*cy)*cp, at=(x,z)=>W/2+px*lat(x,z)/dep(x,z);
+  const slide=(x,z,X)=>{ const u=(X-W/2)/px, l=lat(x,z), d=dep(x,z); if(e[0]==='z') F.z+=(u*d-l)/(sy-u*cy*cp); else F.x+=(l-u*d)/(cy+u*sy*cp); };
+  const cover=W>620&&m.bottom>H*0.3, L=cover?m.right+18:14, R=W-14;
+  if(cover){ while(D<11.5&&at(e[3],e[4])-at(e[1],e[2])>R-L) D+=0.1; view.distT=D; if(at(e[1],e[2])<L) slide(e[1],e[2],L); }
+  const it=INTER[markerTarget()], c=it&&it.c; if(!c||(k==='left'?c.x>-5.5&&c.z<4.5:c.z>-4.2)) return; const p=k==='left'?[c.x,c.z+0.6,c.x,c.z-0.6]:[c.x-0.6,c.z,c.x+0.6,c.z];
+  if(at(p[0],p[1])<L) slide(p[0],p[1],L); else if(at(p[2],p[3])>R) slide(p[2],p[3],R); }
 /** back to following the player as soon as they move */
 let kept=null;
 function flushCam(e,nx,nz){ if(!e){ view.shiftX=view.shiftY=0; view.focus=null; if(kept){ view.distT=kept.d; view.yawT=kept.y; view.dip=kept.p; } kept=null; return; }
@@ -881,7 +890,8 @@ $('#soundBtn').onclick=()=>setMute(!muted); setMute(muted);
 const pinEl=$('#pin'); let cardBox={right:0,bottom:0}, pinN=0;
 function placePin(id,time){ if(!id||asking()){ pinEl.style.display='none'; return; } const it=INTER[id], cam=stage.camera, W=innerWidth, H=innerHeight; const q=stage.tagOf(id), lb=q&&q.on; if(lb) tmpV.set(q.x,q.y,q.z); else tmpV.set(it.c.x,it.top+0.10,it.c.z); tmpV.applyMatrix4(cam.matrixWorldInverse); const back=tmpV.z>-0.15; tmpV.applyMatrix4(cam.projectionMatrix);
   let x=lb?q.sx-W/2:tmpV.x*W/2, y=lb?q.sy-H/2-17:-tmpV.y*H/2; if(back){ x=-x; y=Math.abs(y)+H; } const L0=-W/2+34, R0=W/2-34, T0=-H/2+(H<560?64:92), B0=H/2-(H<560?84:142); let s=1; if(x<L0) s=Math.min(s,L0/x); if(x>R0) s=Math.min(s,R0/x); if(y<T0) s=Math.min(s,T0/y); if(y>B0) s=Math.min(s,B0/y);
-  let X=W/2+x*s, Y=H/2+y*s; const turn=s===1?0:Math.atan2(y,x)*180/Math.PI-90; if((pinN++&15)===0) cardBox=$('#mission').getBoundingClientRect(); if(X<cardBox.right+26&&Y<cardBox.bottom+26) X=cardBox.right+26;
+  let X=W/2+x*s, Y=H/2+y*s, turn=s===1?0:Math.atan2(y,x)*180/Math.PI-90; if((pinN++&15)===0) cardBox=$('#mission').getBoundingClientRect();
+  if(X<cardBox.right+26&&Y<cardBox.bottom+26){ X=cardBox.right+26; if(W/2+x<cardBox.right) turn=Math.atan2(H/2+y-Y,W/2+x-X)*180/Math.PI-90; } // behind the card: stand beside it and point at the place
   pinEl.style.display='block'; pinEl.style.transform=`translate(${(X-17).toFixed(1)}px,${(Y-(turn?22:44)).toFixed(1)}px) rotate(${turn.toFixed(1)}deg)`; }
 let tagsOn=false;
 /** labels never cover the faces of the people standing in front of the thing they name */
