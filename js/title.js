@@ -49,7 +49,7 @@ function makeTitle(stage,o){
   /* ---------- the wall monitor ---------- */
   const MW=720, MH=414, mc=document.createElement('canvas'); mc.width=MW; mc.height=MH; const mg=mc.getContext('2d'), mt=new T.CanvasTexture(mc); mt.colorSpace=T.SRGBColorSpace; mt.anisotropy=8;
   const screen=new T.Mesh(new T.PlaneGeometry(.93,.535),new T.MeshBasicMaterial({map:mt,color:new T.Color(1.25,1.25,1.25)})); { const a=new T.Group(); a.position.set(-6.80,1.90,-4.02); a.rotation.y=HP-.16; screen.position.z=.0212; a.add(screen); set.add(a); }
-  let kase={code:'M3',name:'สารเคมีกระเด็นเข้าตา'};
+  let kase={code:'M0',name:'แต่งกายและสวม PPE'};
   const wrap=x=>x-Math.floor(x), ROWS=[['ลมตู้ดูดควัน','m/s','#4fe08a',t=>.10*Math.sin(t*9)+.06*Math.sin(t*23)+.05*Math.sin(t*41),()=>'0.52'],['แก๊สติดไฟ','%LEL','#f3c64b',t=>.02*Math.sin(t*31),()=>'0'],['น้ำที่ล้างตา','psi','#5fb4ff',t=>{ const k=wrap(t*.9); return .55*Math.exp(-k*7)*Math.sin(k*26); },()=>'42'],['อุณหภูมิห้อง','°C','#ff8d7a',t=>.30*Math.sin(t*1.7)+.05*Math.sin(t*19),()=>'24.6'],['ตู้เย็นเลือด','°C','#6fe3e6',t=>{ const k=wrap(t*.42); return (k<.5?k*2:2-k*2)*.9-.45; },()=>'4.1']];
   const ALERT={M3:[2,'42','#5fb4ff'],M5:[3,'39.8','#ff6a55'],M6:[1,'18','#f3c64b']}, wave={M5:t=>.55-.28*wrap(t*.05)*3+.05*Math.sin(t*19),M6:t=>.42+.16*Math.sin(t*2.1)+.07*Math.sin(t*13)};
   const drawMonitor=t=>{ const al=ALERT[kase.code], g=mg, font=(w,s)=>{ g.font=`${w} ${s}px 'IBM Plex Sans Thai',sans-serif`; }; g.fillStyle='#04100f'; g.fillRect(0,0,MW,MH); g.textBaseline='middle'; g.textAlign='left';
