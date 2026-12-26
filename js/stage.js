@@ -31,7 +31,7 @@ function makeStage(canvas){
   const pm=new T.PMREMGenerator(renderer); renderer.toneMapping=T.NoToneMapping; scene.environment=pm.fromScene(es,0.018,0.1,40).texture; renderer.toneMapping=T.CustomToneMapping; pm.dispose();
   // visible sky
   const skyM=new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide,fog:false,depthWrite:false,toneMapped:false}), hz=new T.Color(HAZE), zn=new T.Color(0xa9cbe0);
-  const sky=dome(110,(d,c)=>c.copy(hz).lerp(zn,smooth(0.06,0.75,d.y)),skyM); sky.renderOrder=-10; sky.userData.noPick=true; scene.add(sky);
+  const sky=dome(110,(d,c)=>c.copy(hz).lerp(zn,smooth(0.06,0.75,d.y)),skyM); sky.renderOrder=-10; sky.userData.noPick=true; scene.add(sky); const outdoor={sky};
 
   const sun=new T.DirectionalLight(new T.Color(1,0.86,0.68),2.15); sun.position.copy(SUN_DIR).multiplyScalar(20); sun.castShadow=true;
   const ms=coarse?1536:2560; sun.shadow.mapSize.set(ms,ms); Object.assign(sun.shadow.camera,{left:-10.2,right:10.2,top:8.6,bottom:-7.6,near:6,far:34}); sun.shadow.bias=-0.0006; sun.shadow.normalBias=0.022; scene.add(sun); scene.add(sun.target);
@@ -79,12 +79,15 @@ function makeStage(canvas){
       const a=[sx-t.w/2-4,sy-t.h/2-3,sx+t.w/2+4,sy+t.h/2+3]; if(used.some(b=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1])){ t.el.style.display='none'; t.on=0; continue; } used.push(a); t.on=1; } };
 
   /* ----- keep it smooth on slower machines: lower the drawing resolution step by step ----- */
-  let acc=0,frames=0,calm=0; const pace=dt=>{ if(document.hidden||dt>0.25){ acc=0; frames=0; return; } acc+=dt; frames++; if(acc<1.2) return; const ms=acc/frames*1000; acc=0; frames=0; if(calm>0){ calm--; return; }
-    const floor=small?1:0.8; if(ms>24&&ratio>floor){ ratio=Math.max(floor,ratio*0.85); renderer.setPixelRatio(ratio); fit(); calm=1; } };
-  let tick=0; const render=()=>{ tick++; renderer.shadowMap.needsUpdate=!coarse||(tick&1)===0||tick<4; renderer.render(scene,camera); };
+  let acc=0,frames=0,calm=0; const pace=(dt,limit=24)=>{ if(document.hidden||dt>0.25){ acc=0; frames=0; return; } acc+=dt; frames++; if(acc<1.2) return; const ms=acc/frames*1000; acc=0; frames=0; if(calm>0){ calm--; return; }
+    const floor=small?1:0.8; if(ms>limit&&ratio>floor){ ratio=Math.max(floor,ratio*0.85); renderer.setPixelRatio(ratio); fit(); calm=1; } };
+  /** draw finer than the screen for the start scene; finer(1) goes back, but never above what `pace` settled on */
+  const finer=k=>{ ratio=k>1?Math.min(2,ratio*k):Math.min(ratio,maxRatio); renderer.setPixelRatio(ratio); fit(); };
+  /* frame++: three.js r159 leaves the bones as they were in a frame that follows one with a shadow pass, so sleeves would trail the hands */
+  let tick=0; const render=()=>{ tick++; renderer.shadowMap.needsUpdate=!coarse||(tick&1)===0||tick<4; renderer.info.render.frame++; renderer.render(scene,camera); };
 
   const tagOf=id=>tags.find(q=>q.id===id);
-  return {renderer,scene,camera,sun,view,fit,pick,items,solids,boxOf,layer,place,addTag,tagOf,updateTags,taken,pace,render,coarse,ratio:()=>ratio};
+  return {renderer,scene,camera,sun,view,outdoor,fit,pick,items,solids,boxOf,layer,place,addTag,tagOf,updateTags,taken,pace,finer,render,coarse,ratio:()=>ratio};
 }
 Object.assign(L,{makeStage,SUN_DIR,HAZE});
 })();

@@ -44,6 +44,7 @@ function buildLab(stage,opt){
   const tubeV=(x,y,z,capM,liq,h=0.095)=>{ g.lathe(M.glass,[[0,0],[0.0045,0.001],[0.0068,0.006],[0.0068,h]],x,y,z,{seg:10}); if(liq) s.lathe(liq,[[0,0.001],[0.005,0.003],[0.0059,0.007],[0.0059,h*0.62],[0,h*0.62]],x,y,z,{seg:9}); s.cyl(capM,0.0085,0.0082,0.02,x,y+h+0.004,z,{seg:12,b:0.002}); };
   const tubeRack=(x,y,z,ry,m,n)=>at(x,y,z,ry||0,()=>{ const w=n*0.026+0.02; [0.012,0.055,0.082].forEach(k=>s.rbox(m,w,0.006,0.072,0,k,0,{r:0.0015})); [-1,1].forEach(q=>s.rbox(m,0.006,0.086,0.072,q*w/2,0.043,0,{r:0.0015})); for(let i=0;i<n;i++) for(let j=0;j<2;j++){ if((i*3+j*5)%7===4) continue; tubeV((i-(n-1)/2)*0.026,0.014,(j-0.5)*0.034,[F(0x7a4aa8,.45),M.red,F(0x3b8fd0,.45),F(0xe0b030,.45)][(i+j)%4],[M.blood,F(0x9b1b1e,.2),F(0xd9b356,.2)][(i*2+j)%3]); } });
   const cable=(m,pts,r)=>s.tube(m,pts,r||0.0042,{seg:7});
+  const parts={amber,duran,plastic,washB,beaker,flask,tubeV,tubeRack,plate,sign,screen,cable,LB,LIQ};   // reused by the start-screen scene
 
   /* ================= ROOM ================= */
   const wall=(m,x0,x1,y0,y1,z0,z1,t)=>s.rbox(m,x1-x0,y1-y0,z1-z0,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2,{r:0,t:t||0.15});
@@ -251,7 +252,7 @@ function buildLab(stage,opt){
       q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vXZ; uniform sampler2D shT; uniform vec4 shB;').replace('#include <map_fragment>','#include <map_fragment>\n'+(big?'diffuseColor.rgb*=0.74+1.1*texture2D(map,vXZ*0.037).r;':'')).replace('#include <aomap_fragment>',`vec2 sf=(vXZ-shB.xy)*shB.zw, eg=smoothstep(vec2(0.),vec2(.06),sf)*smoothstep(vec2(0.),vec2(.06),1.-sf); float shade=mix(1.,texture2D(shT,sf).r*${L.AO_MAX.toFixed(1)},eg.x*eg.y);
         reflectedLight.indirectDiffuse*=shade; reflectedLight.indirectSpecular*=saturate(shade*1.1); reflectedLight.directDiffuse*=mix(.7,1.,smoothstep(.05,.5,shade));`); }; m.customProgramCacheKey=()=>'lsh-ground'+(big?1:0); return m; };
   const floor=new T.Mesh(new T.PlaneGeometry(14,10),groundM(tex(PR.floorCanvas(stage.coarse?1024:1536),7,5),0.38)); floor.rotation.x=-HP; floor.receiveShadow=true; scene.add(floor);
-  const grass=new T.Mesh(new T.PlaneGeometry(150,150),groundM(tex(PR.grassCanvas(512),32,32),1,true)); grass.rotation.x=-HP; grass.position.y=-0.2; grass.receiveShadow=true; scene.add(grass);
+  const grass=stage.outdoor.grass=new T.Mesh(new T.PlaneGeometry(150,150),groundM(tex(PR.grassCanvas(512),32,32),1,true)); grass.rotation.x=-HP; grass.position.y=-0.2; grass.receiveShadow=true; scene.add(grass);
 
   /* ================= THINGS THAT MOVE OR APPEAR ================= */
   // the acid bottle the lesson starts with
@@ -292,7 +293,7 @@ function buildLab(stage,opt){
   const ring=new T.Mesh(new T.RingGeometry(0.17,0.225,40),new T.MeshBasicMaterial({color:0x0b8f7f,transparent:true,opacity:0,depthWrite:false})); ring.rotation.x=-HP; ring.position.y=0.006; scene.add(ring);
   A.tex.needsUpdate=true;
 
-  return {inter,obs,floorShade,acidG,acidMat,puddle,eyewashG,waterMeshes,syringeG,trayG,ring,extG,sprayG,caseG,bagG,items,openWindow,solidM,glassM,printM,own,at,M,atlas:A,cur:()=>({s,p,g,e}),tick(dt){ if(Math.abs(sashG.rotation.y-sashT)>1e-3) sashG.rotation.y+=(sashT-sashG.rotation.y)*Math.min(1,dt*2.5); outside&&outside(dt); },
+  return {parts,inter,obs,floorShade,acidG,acidMat,puddle,eyewashG,waterMeshes,syringeG,trayG,ring,extG,sprayG,caseG,bagG,items,openWindow,solidM,glassM,printM,own,at,M,atlas:A,cur:()=>({s,p,g,e}),tick(dt){ if(Math.abs(sashG.rotation.y-sashT)>1e-3) sashG.rotation.y+=(sashT-sashG.rotation.y)*Math.min(1,dt*2.5); outside&&outside(dt); },
     info:{bakeMs:Math.round(performance.now()-t0),points:baked.points,solidTris:still.s.geometry.index.count/3|0}};
 }
 const TAU2=PI*2;
@@ -317,7 +318,7 @@ function grounds(stage,k){ const {scene}=stage, F=L.finish, s=new Batch({tess:2}
   // hospital building in the haze
   const wl=F(0xdfe5e2,.9), gl=F(0x9fb6bd,.35), bd=F(0x7fa69c,.8); [[-9,-30,16,9.5,7],[8,-33,20,7,7],[-31,-8,7,8,20]].forEach(([x,z,w,h,d])=>{ s.rbox(wl,w,h,d,x,h/2-0.2,z,{r:0.05,t:6}); s.rbox(bd,w+0.3,0.35,d+0.3,x,h-0.1,z,{r:0.05,t:6}); for(let f=0;f<Math.floor(h/2.2);f++){ const y=1.1+f*2.2; if(d>w) s.rbox(gl,0.1,1.1,d-1.2,x+w/2,y,z,{r:0,t:8}); else s.rbox(gl,w-1.2,1.1,0.1,x,y,z+d/2,{r:0,t:8}); } });
   s.rbox(F(0xffffff,.8),2.2,2.2,0.12,-9,7.0,-26.4,{r:0.05}); s.rbox(F(0x13804f,.6),1.5,0.45,0.1,-9,7.0,-26.3,{r:0}); s.rbox(F(0x13804f,.6),0.45,1.5,0.1,-9,7.0,-26.3,{r:0});
-  const me=s.mesh(k.solidM,scene); me.receiveShadow=true;
+  const me=stage.outdoor.trees=s.mesh(k.solidM,scene); me.receiveShadow=true;
   // name board by the path
   k.own(scene,()=>{ const q=k.cur?k.cur():null; k.board&&k.board(q); });
   return null; }

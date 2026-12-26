@@ -187,6 +187,7 @@ function makeChar(stage,o){
     let A=[S0(1),S0(-1)], sh=0, open=false; const face=(s,dx=0,dy=0)=>({p:[s*(.078+dx),-.082+dy,.178],head:1,F:[-s*.42,.90,-.02],N:[0,.05,-1],shut:0,pole:[s*.75,-.75,.10]});
     switch(state){
       case 'stand': case 'bake': g={hy:0,hz:0,hx:0,rx:0,ry:0,cx:0,cy:0,cz:0,nx:0,ny:0,nz:0}; if(state==='bake') A=[1,-1].map(s=>({p:[s*.59,.94,.06]})); break;
+      case 'set': Object.assign(g,x.g); if(x.A) A=x.A; break;   // a pose handed in by the start-screen scene
       case 'hurt': g.cx+=.14; g.nx+=.24; g.hy-=.012; A=moving?[{p:[.17,1.17+.02*Math.sin(cy),.44],F:[-.1,.55,.8],N:[0,-.4,.9],pole:[.6,-.8,-.1]},face(-1,-.028)]:[face(1),face(-1)]; if(!moving) sh=.0035; break;
       case 'flush': { const e=x.bowl||{z:.455,y:.985}; g.hz=-.06; g.hy=-.030; g.rx=.28; g.cx=.48; g.nx=.60; g.ry=0; g.ny=0; g.nz=0; g.cy=0; g.hx=0; A=x.lidsOpen?[1,-1].map(s=>({p:[s*.150,-.070,.150],head:1,F:[-s*.80,.52,.05],N:[-s*.35,-.2,-.9],pole:[s*.9,-.5,.1]})):[1,-1].map(s=>({p:[s*.205,e.y+.030,e.z-.075],F:[-s*.22,-.30,.92],N:[-s*.35,-.93,-.2],pole:[s*.8,-.2,-.7]})); break; }
       case 'rub': { const w=Math.sin(time*24)*.014; g.nx+=.20; g.cx+=.08; A=[1,-1].map(s=>Object.assign(face(s,.008+w*s*.6,.028+w),{shut:1})); sh=.006; break; }
@@ -245,5 +246,5 @@ const LOOKS={
   player:{skin:0xecbd95,blush:0xe0826a,lips:0xc0605a,scrub:0xdf7434,pants:0x40608f,hair:0x2a1a14,shoe:0xf1efe8,sole:0xffffff,badge:0x0b433d,eye:0x4a2a18,lash:.0016,wing:.8,brow:.0040,hairdo:ponyCap,tail:ponyTail,glasses:'up',glove:0x5f8fdc,gloves:false,off:0},
   helper:{skin:0xd9a274,blush:0xc26a50,lips:0xa85a4c,lipTint:.4,scrub:0x2b8a83,pants:0x3b4552,hair:0x17120f,shoe:0x2f3437,sole:0xd8d8d2,lace:0x16191b,badge:0xdb6420,eye:0x33200f,lash:.0010,brow:.0056,hairdo:shortCap,glasses:'on',glove:0x5f8fdc,gloves:true,size:1.05,off:2.2}
 };
-Object.assign(L,{makeChar,LOOKS,peopleShapes:shapes});
+Object.assign(L,{makeChar,LOOKS,peopleShapes:shapes,headF,FACE_Y:J.face[1]});
 })();
